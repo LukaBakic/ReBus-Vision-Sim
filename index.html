@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ReBus Vision OS Simulator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #05060a;
+      --bg-soft: #0b0d14;
+      --bg-softer: #11141f;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59,130,246,0.18);
+      --accent-strong: #60a5fa;
+      --text: #f9fafb;
+      --text-soft: #9ca3af;
+      --border-subtle: rgba(148,163,184,0.25);
+      --card-glass: rgba(15,23,42,0.85);
+      --shadow-soft: 0 24px 60px rgba(0,0,0,0.65);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+      --blur: 22px;
+      --transition-fast: 0.18s ease-out;
+      --transition-med: 0.25s ease-out;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #020617 0, #020617 40%, #000 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .frame {
+      width: 100%;
+      max-width: 1320px;
+      max-height: 780px;
+      background: radial-gradient(circle at top left, #020617 0, #020617 40%, #020617 100%);
+      border-radius: 32px;
+      border: 1px solid rgba(148,163,184,0.35);
+      box-shadow: 0 40px 120px rgba(0,0,0,0.85);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      isolation: isolate;
+    }
+
+    .frame::before {
+      content: "";
+      position: absolute;
+      inset: -120px;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(59,130,246,0.18) 0, transparent 45%),
+        radial-gradient(circle at 90% 0%, rgba(236,72,153,0.18) 0, transparent 45%);
+      opacity: 0.8;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* Top bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 22px;
+      border-bottom: 1px solid rgba(148,163,184,0.25);
+      background: linear-gradient(
+        to bottom,
+        rgba(15,23,42,0.9),
+        rgba(15,23,42,0.7)
+      );
+      backdrop-filter: blur(18px);
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      background: conic-gradient(
+        from 210deg,
+        #3b82f6,
+        #22c55e,
+        #eab308,
+        #ec4899,
+        #3b82f6
+      );
+      box-shadow: 0 0 18px rgba(59,130,246,0.7);
+    }
+
+    .brand {
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-soft);
+    }
+
+    .top-center {
+      font-size: 13px;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(148,163,184,0.35);
+      background: rgba(15,23,42,0.8);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-soft);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 10px rgba(34,197,94,0.9);
+    }
+
+    .toggle {
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(148,163,184,0.4);
+      background: rgba(15,23,42,0.9);
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .toggle span {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      color: var(--text-soft);
+      transition: color var(--transition-fast), background var(--transition-fast);
+    }
+
+    .toggle span.active {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    /* Main layout */
+    .main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1.4fr) 280px;
+      gap: 16px;
+      padding: 16px 18px 18px;
+      background: radial-gradient(circle at top, #020617 0, #020617 40%, #020617 100%);
+    }
+
+    @media (max-width: 1100px) {
+      .main {
+        grid-template-columns: 240px minmax(0, 1.6fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "left center"
+          "right right";
+      }
+      .panel-left { grid-area: left; }
+      .panel-center { grid-area: center; }
+      .panel-right { grid-area: right; }
+    }
+
+    @media (max-width: 880px) {
+      .main {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+          "center"
+          "left"
+          "right";
+      }
+    }
+
+    .panel {
+      border-radius: var(--radius-lg);
+      background: var(--card-glass);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(var(--blur));
+      padding: 14px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-soft);
+    }
+
+    .panel-sub {
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .chip {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(148,163,184,0.4);
+      color: var(--text-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    /* Left panel: Apps */
+    .app-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .app {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 9px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background var(--transition-fast), transform var(--transition-fast),
+        border-color var(--transition-fast), box-shadow var(--transition-fast);
+      border: 1px solid transparent;
+    }
+
+    .app:hover {
+      background: rgba(15,23,42,0.9);
+      transform: translateY(-1px);
+      border-color: rgba(148,163,184,0.5);
+      box-shadow: 0 14px 30px rgba(15,23,42,0.9);
+    }
+
+    .app.active {
+      background: var(--accent-soft);
+      border-color: rgba(96,165,250,0.9);
+      box-shadow: 0 18px 40px rgba(37,99,235,0.7);
+    }
+
+    .app-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: radial-gradient(circle at 20% 0%, #60a5fa, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #e5f0ff;
+      flex-shrink: 0;
+    }
+
+    .app-icon.alt {
+      background: radial-gradient(circle at 20% 0%, #f97316, #c2410c);
+    }
+
+    .app-icon.pink {
+      background: radial-gradient(circle at 20% 0%, #ec4899, #9d174d);
+    }
+
+    .app-icon.green {
+      background: radial-gradient(circle at 20% 0%, #22c55e, #15803d);
+    }
+
+    .app-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .app-name {
+      font-size: 13px;
+    }
+
+    .app-desc {
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    /* Center panel: TV preview */
+    .panel-center {
+      padding: 16px 18px 18px;
+      gap: 14px;
+    }
+
+    .tv-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tv-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tv-line {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-soft);
+    }
+
+    .tv-name {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .tv-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(148,163,184,0.5);
+      color: var(--text-soft);
+      background: rgba(15,23,42,0.9);
+    }
+
+    .tag.accent {
+      border-color: rgba(96,165,250,0.9);
+      color: var(--accent-strong);
+      background: rgba(15,23,42,0.95);
+    }
+
+    .tv-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .tv-chip span {
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .tv-chip .chip {
+      background: rgba(15,23,42,0.95);
+    }
+
+    .tv-screen-wrap {
+      margin-top: 6px;
+      border-radius: 26px;
+      padding: 10px;
+      background: radial-gradient(circle at top, #1e293b, #020617);
+      border: 1px solid rgba(148,163,184,0.45);
+      box-shadow: 0 26px 70px rgba(0,0,0,0.9);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tv-screen {
+      border-radius: 20px;
+      background: radial-gradient(circle at 10% 0%, #22c55e 0, transparent 40%),
+        radial-gradient(circle at 90% 0%, #3b82f6 0, transparent 40%),
+        radial-gradient(circle at 50% 100%, #ec4899 0, transparent 45%),
+        radial-gradient(circle at 50% 40%, #020617 0, #020617 60%, #000 100%);
+      border: 1px solid rgba(148,163,184,0.5);
+      aspect-ratio: 16 / 9;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tv-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.12), transparent 55%);
+      mix-blend-mode: screen;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .tv-ui {
+      position: absolute;
+      inset: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .tv-ui-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: rgba(241,245,249,0.9);
+    }
+
+    .tv-ui-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .tv-ui-apps {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tv-ui-app {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: rgba(15,23,42,0.85);
+      border: 1px solid rgba(148,163,184,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #e5e7eb;
+    }
+
+    .tv-ui-slider {
+      width: 120px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.85);
+      border: 1px solid rgba(148,163,184,0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tv-ui-slider-fill {
+      position: absolute;
+      inset: 0;
+      width: 60%;
+      background: linear-gradient(to right, #22c55e, #eab308, #f97316);
+    }
+
+    .tv-stand {
+      margin-top: 10px;
+      height: 14px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 50% 0%, #0f172a, #020617);
+      border: 1px solid rgba(15,23,42,0.9);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.9);
+    }
+
+    .tv-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .tv-footer span strong {
+      color: var(--accent-strong);
+      font-weight: 500;
+    }
+
+    /* Right panel: Settings */
+    .settings-group {
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setting {
+      padding: 8px 9px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(148,163,184,0.4);
+      background: rgba(15,23,42,0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .setting-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .setting-label {
+      font-size: 12px;
+    }
+
+    .setting-value {
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .slider-wrap {
+      margin-top: 4px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(148,163,184,0.6);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .slider-fill {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      background: linear-gradient(to right, #3b82f6, #22c55e);
+      transition: width var(--transition-med);
+    }
+
+    .slider-fill.alt {
+      background: linear-gradient(to right, #ec4899, #f97316);
+    }
+
+    .slider-fill.warm {
+      background: linear-gradient(to right, #f97316, #eab308);
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .pill-small {
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(148,163,184,0.5);
+      cursor: pointer;
+      transition: background var(--transition-fast), color var(--transition-fast),
+        border-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .pill-small.active {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      border-color: rgba(96,165,250,0.9);
+      transform: translateY(-1px);
+    }
+
+    .pill-small:hover {
+      background: rgba(15,23,42,0.9);
+    }
+
+    .hint {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text-soft);
+      opacity: 0.9;
+    }
+
+    .hint span {
+      color: var(--accent-strong);
+    }
+
+    /* Dock */
+    .dock {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.92);
+      border: 1px solid rgba(148,163,184,0.5);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.95);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(18px);
+    }
+
+    .dock-app {
+      width: 30px;
+      height: 30px;
+      border-radius: 11px;
+      background: radial-gradient(circle at 20% 0%, #60a5fa, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #e5f0ff;
+      cursor: pointer;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast),
+        filter var(--transition-fast);
+      border: 1px solid rgba(148,163,184,0.6);
+    }
+
+    .dock-app:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 18px 40px rgba(37,99,235,0.9);
+      filter: brightness(1.05);
+    }
+
+    .dock-app.alt {
+      background: radial-gradient(circle at 20% 0%, #22c55e, #15803d);
+    }
+
+    .dock-app.pink {
+      background: radial-gradient(circle at 20% 0%, #ec4899, #9d174d);
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(148,163,184,0.5);
+      margin: 0 4px;
+    }
+
+    .dock-label {
+      font-size: 11px;
+      color: var(--text-soft);
+      padding: 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <!-- Top bar -->
+    <div class="top-bar">
+      <div class="top-left">
+        <div class="logo-dot"></div>
+        <div class="brand">REBUS VISION OS</div>
+      </div>
+      <div class="top-center">
+        <div class="pill">SIMULATOR</div>
+        <span id="activeAppLabel">Home · Dashboard</span>
+      </div>
+      <div class="top-right">
+        <div class="status-dot"></div>
+        <span id="clock"></span>
+        <div class="toggle" id="modeToggle">
+          <span class="active" data-mode="cinema">Cinema</span>
+          <span data-mode="vivid">Vivid</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main layout -->
+    <div class="main">
+      <!-- Left: Apps -->
+      <div class="panel panel-left">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Apps</div>
+            <div class="panel-sub">Choose a Vision OS experience</div>
+          </div>
+          <div class="chip">
+            <div class="chip-dot"></div>
+            Vision OS
+          </div>
+        </div>
+        <div class="app-list">
+          <div class="app active" data-app="home">
+            <div class="app-icon">V</div>
+            <div class="app-text">
+              <div class="app-name">Vision Home</div>
+              <div class="app-desc">Overview of your ReBus display</div>
+            </div>
+          </div>
+          <div class="app" data-app="picture">
+            <div class="app-icon alt">P</div>
+            <div class="app-text">
+              <div class="app-name">Picture Studio</div>
+              <div class="app-desc">Brightness, color, and tone control</div>
+            </div>
+          </div>
+          <div class="app" data-app="sound">
+            <div class="app-icon green">S</div>
+            <div class="app-text">
+              <div class="app-name">SoundSpace</div>
+              <div class="app-desc">SoundSync profiles and tuning</div>
+            </div>
+          </div>
+          <div class="app" data-app="gaming">
+            <div class="app-icon pink">G</div>
+            <div class="app-text">
+              <div class="app-name">Game Mode</div>
+              <div class="app-desc">Low latency and 144Hz control</div>
+            </div>
+          </div>
+        </div>
+        <div class="hint">
+          Tip: Click an app to change the <span>center panel</span> focus.
+        </div>
+      </div>
+
+      <!-- Center: TV preview -->
+      <div class="panel panel-center">
+        <div class="tv-header">
+          <div class="tv-meta">
+            <div class="tv-line" id="tvLineLabel">ML‑Series Mini‑LED</div>
+            <div class="tv-name" id="tvNameLabel">ML500 · Nova MiniLED</div>
+            <div class="tv-tags">
+              <div class="tag accent">4K · 144Hz</div>
+              <div class="tag">RS3 Processor</div>
+              <div class="tag">Vision OS</div>
+              <div class="tag">SoundSync</div>
+            </div>
+          </div>
+          <div class="tv-chip">
+            <span>Current mode</span>
+            <div class="chip">
+              <div class="chip-dot"></div>
+              <span id="modeLabel">Cinema</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tv-screen-wrap">
+          <div class="tv-screen" id="tvScreen">
+            <div class="tv-overlay"></div>
+            <div class="tv-ui">
+              <div class="tv-ui-top">
+                <span id="tvUiTitle">Vision Home · ML500</span>
+                <span>ReBus · Vision OS</span>
+              </div>
+              <div class="tv-ui-bottom">
+                <div class="tv-ui-apps">
+                  <div class="tv-ui-app">V</div>
+                  <div class="tv-ui-app">P</div>
+                  <div class="tv-ui-app">S</div>
+                  <div class="tv-ui-app">G</div>
+                </div>
+                <div class="tv-ui-slider">
+                  <div class="tv-ui-slider-fill" id="tvUiSliderFill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="tv-stand"></div>
+        </div>
+
+        <div class="tv-footer">
+          <span>
+            Active profile: <strong id="profileLabel">Cinema · Balanced</strong>
+          </span>
+          <span>
+            Vision OS Simulator · <strong>ReBus</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- Right: Settings -->
+      <div class="panel panel-right">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Quick Controls</div>
+            <div class="panel-sub">Fine‑tune your Vision OS profile</div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="setting" data-setting="brightness">
+            <div class="setting-header">
+              <div class="setting-label">Brightness</div>
+              <div class="setting-value" id="brightnessValue">60%</div>
+            </div>
+            <div class="slider-wrap" data-slider="brightness">
+              <div class="slider-fill" id="brightnessFill"></div>
+            </div>
+            <div class="setting-row">
+              <span>Room: Dim cinema</span>
+              <span>Peak: 1,800 nits</span>
+            </div>
+          </div>
+
+          <div class="setting" data-setting="contrast">
+            <div class="setting-header">
+              <div class="setting-label">Contrast & Tone</div>
+              <div class="setting-value" id="contrastValue">70%</div>
+            </div>
+            <div class="slider-wrap" data-slider="contrast">
+              <div class="slider-fill alt" id="contrastFill"></div>
+            </div>
+            <div class="setting-row">
+              <span>Local dimming: High</span>
+              <span>HDR: Enabled</span>
+            </div>
+          </div>
+
+          <div class="setting" data-setting="color">
+            <div class="setting-header">
+              <div class="setting-label">Color Temperature</div>
+              <div class="setting-value" id="colorValue">Warm‑Neutral</div>
+            </div>
+            <div class="slider-wrap" data-slider="color">
+              <div class="slider-fill warm" id="colorFill"></div>
+            </div>
+            <div class="setting-row">
+              <span>BT.2020 coverage: 93%</span>
+              <span>Quantum Color</span>
+            </div>
+          </div>
+
+          <div class="setting" data-setting="sound">
+            <div class="setting-header">
+              <div class="setting-label">SoundSync Profile</div>
+              <div class="setting-value" id="soundValue">Cinematic</div>
+            </div>
+            <div class="setting-row">
+              <div class="pill-small active" data-sound="cinema">Cinema</div>
+              <div class="pill-small" data-sound="game">Game</div>
+              <div class="pill-small" data-sound="night">Night</div>
+            </div>
+          </div>
+
+          <div class="setting" data-setting="mode">
+            <div class="setting-header">
+              <div class="setting-label">Display Line</div>
+              <div class="setting-value" id="displayValue">ML500 · Nova MiniLED</div>
+            </div>
+            <div class="setting-row">
+              <div class="pill-small active" data-display="ml500">ML500</div>
+              <div class="pill-small" data-display="s45r">S45r</div>
+              <div class="pill-small" data-display="hyperpixel">HyperPixel</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hint">
+          Vision OS Simulator is a <span>concept UI</span> for ReBus displays.  
+          Use it as a base for your real web UIs.
+        </div>
+      </div>
+    </div>
+
+    <!-- Dock -->
+    <div class="dock">
+      <div class="dock-app" data-app="home">V</div>
+      <div class="dock-app alt" data-app="picture">P</div>
+      <div class="dock-app" data-app="sound">S</div>
+      <div class="dock-app pink" data-app="gaming">G</div>
+      <div class="dock-divider"></div>
+      <div class="dock-label">Vision OS · ReBus</div>
+    </div>
+  </div>
+
+  <script>
+    // Clock
+    function updateClock() {
+      const el = document.getElementById("clock");
+      const now = new Date();
+      const h = now.getHours().toString().padStart(2, "0");
+      const m = now.getMinutes().toString().padStart(2, "0");
+      el.textContent = h + ":" + m;
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    // App switching
+    const apps = document.querySelectorAll(".app");
+    const dockApps = document.querySelectorAll(".dock-app");
+    const activeAppLabel = document.getElementById("activeAppLabel");
+    const tvUiTitle = document.getElementById("tvUiTitle");
+
+    function setActiveApp(appId) {
+      apps.forEach(a => {
+        a.classList.toggle("active", a.dataset.app === appId);
+      });
+      let label = "Home · Dashboard";
+      if (appId === "picture") label = "Picture Studio · ML500";
+      if (appId === "sound") label = "SoundSpace · SoundSync";
+      if (appId === "gaming") label = "Game Mode · Low Latency";
+      activeAppLabel.textContent = label;
+      tvUiTitle.textContent = label;
+    }
+
+    apps.forEach(app => {
+      app.addEventListener("click", () => setActiveApp(app.dataset.app));
+    });
+
+    dockApps.forEach(app => {
+      app.addEventListener("click", () => setActiveApp(app.dataset.app));
+    });
+
+    // Mode toggle
+    const modeToggle = document.getElementById("modeToggle");
+    const modeLabel = document.getElementById("modeLabel");
+    const profileLabel = document.getElementById("profileLabel");
+    const tvScreen = document.getElementById("tvScreen");
+    const tvUiSliderFill = document.getElementById("tvUiSliderFill");
+
+    modeToggle.addEventListener("click", (e) => {
+      const spans = modeToggle.querySelectorAll("span");
+      spans.forEach(s => s.classList.toggle("active"));
+      const active = modeToggle.querySelector(".active").dataset.mode;
+      if (active === "cinema") {
+        modeLabel.textContent = "Cinema";
+        profileLabel.textContent = "Cinema · Balanced";
+        tvUiSliderFill.style.width = "60%";
+        tvScreen.style.filter = "saturate(1.05) brightness(1)";
+      } else {
+        modeLabel.textContent = "Vivid";
+        profileLabel.textContent = "Vivid · High Impact";
+        tvUiSliderFill.style.width = "85%";
+        tvScreen.style.filter = "saturate(1.25) brightness(1.08)";
+      }
+    });
+
+    // Sliders
+    function attachSlider(sliderName, fillId, valueId, min = 20, max = 100) {
+      const wrap = document.querySelector(`.slider-wrap[data-slider="${sliderName}"]`);
+      const fill = document.getElementById(fillId);
+      const valueEl = document.getElementById(valueId);
+
+      wrap.addEventListener("click", (e) => {
+        const rect = wrap.getBoundingClientRect();
+        const ratio = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1);
+        const percent = Math.round(min + ratio * (max - min));
+        fill.style.width = percent + "%";
+        if (sliderName === "color") {
+          if (percent < 40) valueEl.textContent = "Cool";
+          else if (percent > 70) valueEl.textContent = "Warm";
+          else valueEl.textContent = "Warm‑Neutral";
+        } else {
+          valueEl.textContent = percent + "%";
+        }
+      });
+    }
+
+    attachSlider("brightness", "brightnessFill", "brightnessValue");
+    attachSlider("contrast", "contrastFill", "contrastValue");
+    attachSlider("color", "colorFill", "colorValue");
+
+    // Sound profiles
+    const soundPills = document.querySelectorAll("[data-sound]");
+    const soundValue = document.getElementById("soundValue");
+
+    soundPills.forEach(pill => {
+      pill.addEventListener("click", () => {
+        soundPills.forEach(p => p.classList.remove("active"));
+        pill.classList.add("active");
+        const mode = pill.dataset.sound;
+        if (mode === "cinema") soundValue.textContent = "Cinematic";
+        if (mode === "game") soundValue.textContent = "Game Boost";
+        if (mode === "night") soundValue.textContent = "Night Mode";
+      });
+    });
+
+    // Display line switching
+    const displayPills = document.querySelectorAll("[data-display]");
+    const displayValue = document.getElementById("displayValue");
+    const tvLineLabel = document.getElementById("tvLineLabel");
+    const tvNameLabel = document.getElementById("tvNameLabel");
+
+    displayPills.forEach(pill => {
+      pill.addEventListener("click", () => {
+        displayPills.forEach(p => p.classList.remove("active"));
+        pill.classList.add("active");
+        const mode = pill.dataset.display;
+        if (mode === "ml500") {
+          displayValue.textContent = "ML500 · Nova MiniLED";
+          tvLineLabel.textContent = "ML‑Series Mini‑LED";
+          tvNameLabel.textContent = "ML500 · Nova MiniLED";
+        }
+        if (mode === "s45r") {
+          displayValue.textContent = "S45r · S‑Series OLED";
+          tvLineLabel.textContent = "S‑Series OLED";
+          tvNameLabel.textContent = "S45r · OLED";
+        }
+        if (mode === "hyperpixel") {
+          displayValue.textContent = "HyperPixel OLED";
+          tvLineLabel.textContent = "HyperPixel OLED";
+          tvNameLabel.textContent = "HyperPixel · Flagship";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
